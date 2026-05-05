@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>PURGE · Next Gen Omegle</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #0A0A0A 0%, #1A0A2E 100%); color: #E0E0E0; height: 100vh; overflow: hidden; }
+        .app-container { display: flex; flex-direction: column; height: 100vh; }
+        .header { background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(10px); border-bottom: 2px solid #6A0DAD; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; z-index: 10; }
+        .logo h1 { font-size: 1.8rem; font-weight: 900; background: linear-gradient(135deg, #B76EFF, #6A0DAD); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: -0.5px; }
+        .logo span { font-size: 0.7rem; color: #6A0DAD; }
+        .stats { display: flex; gap: 20px; font-size: 0.85rem; }
+        .stat { background: #1E1E2E; padding: 6px 14px; border-radius: 40px; border-left: 3px solid #6A0DAD; }
+        .interests-box { display: flex; gap: 8px; align-items: center; background: #1E1E2E; padding: 6px 16px; border-radius: 40px; }
+        .interests-box input { background: #0A0A0A; border: 1px solid #6A0DAD; padding: 6px 12px; border-radius: 40px; color: white; outline: none; }
+        .interests-box button { background: #6A0DAD; border: none; padding: 6px 16px; border-radius: 40px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .video-container { flex: 1; display: flex; flex-wrap: wrap; gap: 16px; padding: 24px; overflow-y: auto; }
+        .video-box { flex: 1; min-width: 300px; background: #111111; border-radius: 28px; border: 2px solid #2A1A3A; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .video-box.remote { border-color: #6A0DAD; }
+        .video-label { position: absolute; bottom: 12px; left: 12px; background: rgba(0,0,0,0.7); padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; z-index: 2; backdrop-filter: blur(4px); }
+        video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+        .chat-sidebar { width: 320px; background: rgba(15, 15, 15, 0.95); border-left: 2px solid #6A0DAD; display: flex; flex-direction: column; backdrop-filter: blur(8px); }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+        .message { background: #1A1A2A; padding: 8px 12px; border-radius: 18px; max-width: 85%; word-wrap: break-word; }
+        .message.self { background: #6A0DAD; align-self: flex-end; }
+        .message .sender { font-size: 0.65rem; opacity: 0.7; margin-bottom: 4px; }
+        .chat-input-area { display: flex; gap: 8px; padding: 16px; border-top: 1px solid #2A1A3A; }
+        .chat-input-area input { flex: 1; background: #1E1E2E; border: 1px solid #3A2A4A; padding: 10px; border-radius: 40px; color: white; outline: none; }
+        .chat-input-area button { background: #6A0DAD; border: none; padding: 8px 20px; border-radius: 40px; font-weight: bold; cursor: pointer; }
+        .control-bar { display: flex; gap: 12px; justify-content: center; padding: 16px; background: rgba(10,10,10,0.9); border-top: 1px solid #2A1A3A; }
+        .control-btn { background: #1E1E2E; border: none; padding: 10px 24px; border-radius: 40px; font-weight: bold; cursor: pointer; transition: 0.2s; color: white; }
+        .control-btn.danger { background: #8B0000; }
+        .control-btn.primary { background: #6A0DAD; }
+        .control-btn:hover { transform: scale(1.05); background: #8B2FC9; }
+        .status { text-align: center; padding: 8px; background: #1A0A2E; font-size: 0.8rem; color: #B76EFF; }
+        @media (max-width: 768px) { .video-container { flex-direction: column; } .chat-sidebar { width: 100%; height: 300px; } .header { flex-direction: column; text-align: center; } }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <div class="logo"><h1>PURGE <span>// better than Omegle</span></h1></div>
+        <div class="stats"><div class="stat">🟢 Online & Static</div></div>
+    </div>
+    <div style="display: flex; flex: 1; min-height: 0;">
+        <div class="video-container">
+            <div class="video-box"><div class="video-label">📹 YOU</div><video id="localVideo" autoplay muted playsinline></video></div>
+            <div class="video-box remote"><div class="video-label">🌐 STRANGER</div><video id="remoteVideo" autoplay playsinline></video><div id="remoteStatus" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: white; text-align: center; background: rgba(0,0,0,0.7); padding: 8px; border-radius: 12px;">Waiting for partner...</div></div>
+        </div>
+        <div class="chat-sidebar">
+            <div class="chat-messages" id="chatMessages"><div class="message" style="background: #2A1A3A;">✨ Welcome to PURGE. Share an INVITE link to start.</div></div>
+            <div class="chat-input-area"><input type="text" id="chatInput" placeholder="Message..." disabled><button id="sendChat" disabled>➤</button></div>
+        </div>
+    </div>
+    <div class="control-bar">
+        <button class="control-btn" id="camBtn">📹 CAM ON</button>
+        <button class="control-btn" id="micBtn">🎙 MIC ON</button>
+        <button class="control-btn primary" id="inviteBtn" style="background: #2D4B7C;">🔗 INVITE</button>
+    </div>
+    <div class="status" id="statusMsg">⚡ Ready. Share a link with a friend!</div>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script>
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendChat');
+    const inviteBtn = document.getElementById('inviteBtn');
+    const statusDiv = document.getElementById('statusMsg');
+    const remoteStatus = document.getElementById('remoteStatus');
+    let peer = null, conn = null, call = null, localStream = null;
+    let currentRoomId = new URLSearchParams(window.location.search).get('room');
+    async function initLocalStream() {
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            localVideo.srcObject = localStream;
+            statusDiv.innerText = '✅ Camera ready.';
+            initPeer();
+        } catch (err) { statusDiv.innerText = '❌ Camera blocked.'; }
+    }
+    function initPeer() {
+        peer = new Peer();
+        peer.on('open', (id) => {
+            if (currentRoomId) { statusDiv.innerText = '🔗 Connecting...'; connectToPeer(currentRoomId); }
+            else { statusDiv.innerText = '⚡ Ready. Click INVITE.'; }
+        });
+        peer.on('connection', (c) => { conn = c; setupChat(); });
+        peer.on('call', (incomingCall) => {
+            incomingCall.answer(localStream);
+            incomingCall.on('stream', (remoteStream) => { remoteVideo.srcObject = remoteStream; remoteStatus.style.display = 'none'; });
+            call = incomingCall;
+        });
+    }
+    function connectToPeer(targetId) {
+        conn = peer.connect(targetId);
+        setupChat();
+        const outgoingCall = peer.call(targetId, localStream);
+        outgoingCall.on('stream', (remoteStream) => { remoteVideo.srcObject = remoteStream; remoteStatus.style.display = 'none'; });
+        call = outgoingCall;
+    }
+    function setupChat() {
+        conn.on('open', () => {
+            statusDiv.innerText = '✅ Connected!';
+            chatInput.disabled = false; sendBtn.disabled = false;
+            addMessage('System', 'Connected!', '#2A1A3A');
+        });
+        conn.on('data', (data) => { addMessage('Stranger', data); });
+    }
+    function addMessage(sender, text, bg) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'message' + (sender === 'You' ? ' self' : '');
+        if (bg) msgDiv.style.background = bg;
+        msgDiv.innerHTML = `<div class="sender">${sender}:</div>${text}`;
+        chatMessages.appendChild(msgDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    inviteBtn.onclick = () => {
+        const url = `${window.location.origin}${window.location.pathname}?room=${peer.id}`;
+        navigator.clipboard.writeText(url).then(() => { alert('Invite link copied!'); });
+    };
+    sendBtn.onclick = () => {
+        const msg = chatInput.value.trim();
+        if (msg && conn) { conn.send(msg); addMessage('You', msg); chatInput.value = ''; }
+    };
+    document.getElementById('camBtn').onclick = () => {
+        const track = localStream.getVideoTracks()[0]; track.enabled = !track.enabled;
+        document.getElementById('camBtn').innerText = track.enabled ? '📹 CAM ON' : '📽 CAM OFF';
+    };
+    document.getElementById('micBtn').onclick = () => {
+        const track = localStream.getAudioTracks()[0]; track.enabled = !track.enabled;
+        document.getElementById('micBtn').innerText = track.enabled ? '🎙 MIC ON' : '🎙 MIC OFF';
+    };
+    initLocalStream();
+</script>
+</body>
+</html>   
